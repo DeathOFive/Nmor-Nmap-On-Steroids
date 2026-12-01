@@ -1,105 +1,108 @@
-# Nmor — Nmap On Roids (v0.2.0, Linux source edition)
+# Nmor — Nmap On Roids
 
-**Linux-first** Rust TCP port scanner. Current verified design scope is asynchronous TCP-connect scanning, TCP-based host discovery, IPv4/IPv6 CIDR target expansion, target-file input, and a global concurrency limit. The Linux source passed GitHub Actions formatting, lint, tests, and release build on the `linux-v0.2.0` branch. Release artifacts should still be tested on the target Linux distributions before publication.
+**v0.3.0-alpha.4 · Linux-first experimental prerelease · GNU GPL-3.0-only**
 
-**License: GNU GPL-3.0-only.** See [`LICENSE`](LICENSE). This matches the GPLv3 license in the existing [DeathOFive/Nmor-Nmap-On-Steroids](https://github.com/DeathOFive/Nmor-Nmap-On-Steroids) repository.
+Nmor is a concurrent TCP-connect port scanner built in Rust. It offers
+Nmap-inspired command-line options, machine-readable output for AI agents,
+an experimental MCP stdio interface, and service observations from HTTP,
+HTTPS/TLS, SSH and other limited plaintext banners.
 
-## Linux requirements
+**Status: experimental alpha prerelease.** Linux release checks cover formatting,
+Clippy, unit/integration tests and an optimized build. Publication additionally
+requires the GitHub release workflow to pass. Windows is not verified. The previous
+[Nmor v0.2.0 Linux Beta](https://github.com/DeathOFive/Nmor-Nmap-On-Steroids/releases/tag/v0.2.0)
+remains available. The MIT-licensed Windows prototype is not part of this GPLv3
+Linux source; its cross-platform merge remains planned.
 
-- Linux x86_64, including Debian/Ubuntu, Parrot, and **WSL2**. Other Linux CPU architectures can build from source but the provided packaging script targets x86_64.
-- A current stable Rust toolchain (`rustup` and Cargo); GCC / build essentials on Linux.
-- No root or packet-capture privileges for `-sT`: the scanner uses ordinary TCP sockets.
-- Python 3 only for the optional local test listener.
+## Alpha 4: research preview
 
-### Setup (Linux terminal or VS Code attached to WSL)
+- Offline PERC model, selective error bound, evidence hashes, and inventory-only CVE candidate matching (Python 3; no network access).
+- MCP restricted to literal loopback IPs, with cumulative session reservations and deadlines; normal CLI unchanged.
+- Windows CI candidate and research unit tests; Windows merge and native builds not yet verified.
+- See [PERC research specification](docs/PERC_RESEARCH.md) for the mathematical assumptions and test plan. No journal-level novelty or accuracy claims yet.
 
-```bash
-# On Debian / Ubuntu / WSL2 Debian
-sudo apt update && sudo apt install -y build-essential pkg-config python3 git curl
-# Install Rust using the official rustup instructions at https://rustup.rs/
-source "$HOME/.cargo/env"
-cargo fmt --all
-cargo clippy --all-targets -- -D warnings
-cargo test --all-targets
-cargo build --release
+## Alpha 3: service identity and complete port reporting
+
+- Every requested port is printed in text mode, including closed and timed-out ports.
+- A small built-in catalog supplies common TCP service hints without network I/O.
+- `-sV` adds protocol observations; hints remain separate from observed protocols.
+- JSON, JSONL and MCP include `service_identity` with a catalog version, hint,
+  observed protocol, evidence category, and probe outcome.
+- A successful TLS handshake alone is not HTTPS evidence. An HTTP response over TLS is required.
+- `filtered?` in text mode means timeout/no response, not a verified firewall rule.
+
+See [service identity](docs/SERVICE_IDENTITY.md) for limitations and test cases.
+
+## What's new in the agent-first v0.3 development line
+
+- Concurrent TCP connect (`-sT`), multiple targets, IPv4/IPv6 CIDR,
+  target files (`-iL`) and stdin (`-iL -`), TCP host discovery (`-sn`, `-PS`)
+- Structured JSON (`--format json`) and streaming JSONL (`--format jsonl` /
+  `--agent-mode`), optional `--output path`
+- MCP stdio `scan_tcp` and `discover_hosts` tools, local lab session policy
+- `-sV` observations: SSH banner, HTTP GET status/Server/Content-Type/HTML title,
+  TLS version, cipher, ALPN and verified X.509 certificate metadata
+- Explicit service timeout, global service semaphore and per-port connect latency
+- Opt-in reverse PTR lookups with `--reverse-dns` and `--dns-timeout`
+- `--http-ports` and `--tls-ports` for customized service protocols
+
+For exact behavior and limitations see [Milestone 2](docs/MILESTONE2.md) and
+[agent integration](docs/AGENT_INTEGRATION.md).
+
+## Linux build (including Debian/Ubuntu on WSL2)
+
+Install Rust stable from https://rustup.rs and Linux build essentials, then:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked --all-targets
+cargo build --locked --release
 ./target/release/nmor --version
 ```
 
-If rustfmt or Clippy is missing, install components using `rustup component add rustfmt clippy`.
+Dependencies include `tokio-rustls` (ring backend), Mozilla webpki roots,
+`x509-parser`, `sha2` and `dns-lookup`. `Cargo.lock` is included; the release workflow uses `--locked` to retain the
+resolved dependency versions.
 
-### Test a known-open local TCP port
+## Try it
 
-Terminal A:
+```sh
+# Terminal A, local-only HTTP listener
+python3 -m http.server 8080 --bind 127.0.0.1
 
-```bash
-bash scripts/test-local.sh
+# Terminal B: scan and fingerprint local HTTP
+cargo run -- -sT -Pn -sV --format json -p 8080 127.0.0.1
+
+# HTTPS/TLS observations: use hostname for SNI and certificate verification
+cargo run -- -sT -Pn -sV --reverse-dns --format json -p 443 example.com
+
+# Per-host JSONL for an agent
+cargo run -- --agent-mode -Pn -sV -p 22,80,443 127.0.0.1
+
+# Start MCP stdio server (for local MCP clients)
+cargo run -- --mcp
 ```
 
-Terminal B:
+Supported release packaging on glibc Linux x86_64:
 
-```bash
-cargo run -- -sT -Pn -p 8080 127.0.0.1
-cargo run -- -sn -PS8080 127.0.0.1
-cargo run -- -sT -Pn -p 8080 127.0.0.1 127.0.0.1/32
-```
-
-Look for `8080/tcp open`, a TCP discovery response, and `Targets: 1` for the duplicate target. Stop the listener in terminal A with Ctrl+C.
-
-### Commands
-
-```bash
-nmor -sT -Pn -p 22,80,443 127.0.0.1
-nmor -sT -Pn -p 1-1024 192.168.1.1
-nmor -sn -PS22,80,443 192.168.1.0/28
-nmor -iL examples/targets.txt -Pn -p 80,443
-nmor -sT -Pn -p- --concurrency 512 127.0.0.1
-```
-
-| Option | Behavior |
-|---|---|
-| `-sT` | Asynchronous TCP connect scan (the only scan engine in this source) |
-| `-Pn` | Skip discovery |
-| `-sn` | Discovery-only using TCP probes |
-| `-PS22,80` | TCP discovery probe ports |
-| `-p 80,443` / `-p-` | Specify ports / all ports |
-| `-iL` | Read targets from a file |
-| `--concurrency 256` | Global maximum simultaneous TCP sockets |
-| `--host-concurrency 16` | Maximum concurrent target tasks |
-| `--timeout 1000` | TCP connect timeout in milliseconds |
-| `--max-hosts 4096` | Maximum number of expanded IP addresses |
-
-TCP refusal counts as a responsive host; TCP timeout is inconclusive. Closed and filtered TCP ports are summarized but only open ports are listed. Overlapping targets are deduplicated.
-
-### Package a distributable Linux binary
-
-```bash
+```sh
 bash scripts/package-linux.sh
+cd dist && sha256sum -c SHA256SUMS.txt
 ```
 
-After checks pass, expect (archive version follows `Cargo.toml`):
+## Known limitations
 
-```text
-dist/nmor-v0.2.0-linux-x86_64.tar.gz
-dist/SHA256SUMS.txt
-```
+- TCP connect only; no raw SYN, UDP, OS fingerprinting, probe databases,
+  automatic CVE/CPE matching, authenticated protocol checks, or TLS cipher enumeration.
+- HTTPS probing requires a valid trusted certificate for the requested name.
+  Invalid or self-signed certificates are returned as TLS handshake errors,
+  never silently accepted.
+- Banner and HTTP header versions are **untrusted claims**; no vulnerability
+  is asserted from their presence.
+- No faster-than-Nmap benchmark claim has been established.
+- HTML titles are extracted from a small, static response sample.
+- Experimental MCP implementation; test with your chosen agent platform.
 
-Validate checksum and install to `~/.local/bin` without root:
-
-```bash
-cd dist
-sha256sum -c SHA256SUMS.txt
-tar -xzf nmor-v0.2.0-linux-x86_64.tar.gz
-cd nmor_release
-bash install-linux.sh
-~/.local/bin/nmor --help
-```
-
-Linux binaries compiled against glibc aren't guaranteed to work on every distribution; test on the target systems. `install-linux.sh` does **not** call `setcap`: raw packet privileges are unnecessary for TCP-connect scanning.
-
-### Current limitations / relationship to earlier repository
-
-The existing repository README describes an earlier Linux *binary* featuring SYN/ACK techniques, adaptive rate control, and multiple output formats. The main branch currently does not publish that binary's original Rust source, so this source edition **does not claim those features**. Keep the earlier binary downloadable as a legacy build until its source and behavior can be reconciled with the GPL-licensed code in this branch.
-
-This release has **no** SYN (`-sS`), ACK (`-sA`), UDP, ICMP, `-sV`, OS fingerprinting, native JSON, or CVE matching. It is not yet faster than Nmap based on published benchmarks. Unsupported flags should not be advertised as implemented.
-
-See [`docs/VERSION_PLAN.md`](docs/VERSION_PLAN.md) for the eventual Linux/Windows merge in v0.3.0.
+**License:** [GNU GPL v3.0 only](LICENSE). The previous public v0.2.0 release
+and `main` history are preserved.

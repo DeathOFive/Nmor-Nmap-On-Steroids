@@ -1,11 +1,18 @@
 [package]
 name = "nmor"
-version = "0.2.0"
+version = "0.3.0-alpha.4"
 edition = "2024"
-description = "Nmor - Linux-first asynchronous TCP network scanner"
+description = "Nmor - GPLv3 Linux-first TCP scanner with agent APIs"
 license = "GPL-3.0-only"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 futures = "0.3"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1.0"
+x509-parser = "0.18"
+sha2 = "0.10"
+dns-lookup = "4.0"

@@ -20,3 +20,10 @@
 
 - Confirmed service version fingerprinting, CPE mapping, and opt-in CVE data enrichment.
 - Keep reported vulnerabilities separate from confirmed exploitable findings.
+
+## v0.3.0-alpha.1 — Agent-first preview (not released)
+
+This preview adds JSON and JSONL output, stdin target lists, bounded MCP stdio tools,
+and conservative SSH/plaintext HTTP banner probes. The Linux TCP-connect engine remains
+the reliable baseline. Cross-platform raw packet scanning, version-to-CPE matching,
+CVE enrichment, and Nmap performance comparisons are explicitly deferred until verified.

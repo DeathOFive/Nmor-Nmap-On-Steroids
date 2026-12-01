@@ -51,3 +51,29 @@ fn rejects_oversized_range_before_any_scans() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("--max-hosts"));
 }
+
+#[test]
+fn plain_scan_displays_all_selected_ports_and_evidence_column() {
+    let open_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let other_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let open = open_listener.local_addr().unwrap().port();
+    let other = other_listener.local_addr().unwrap().port();
+    drop(other_listener);
+    let selected = format!("{open},{other}");
+    let output = Command::new(env!("CARGO_BIN_EXE_nmor"))
+        .args(["-sT", "-Pn", "-p", &selected, "127.0.0.1"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("SERVICE"));
+    assert!(text.contains("EVIDENCE"));
+    assert!(
+        text.lines()
+            .any(|line| line.starts_with(&format!("{open}/tcp")))
+    );
+    assert!(
+        text.lines()
+            .any(|line| line.starts_with(&format!("{other}/tcp")))
+    );
+}

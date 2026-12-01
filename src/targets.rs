@@ -19,8 +19,17 @@ pub async fn expand_targets(
 ) -> Result<Vec<Target>, String> {
     let mut names = positional.to_vec();
     if let Some(path) = input_file {
-        let contents = std::fs::read_to_string(path)
-            .map_err(|error| format!("cannot read target file '{}': {error}", path.display()))?;
+        let contents = if path.as_os_str() == "-" {
+            use std::io::Read;
+            let mut contents = String::new();
+            std::io::stdin()
+                .read_to_string(&mut contents)
+                .map_err(|error| format!("cannot read targets from stdin: {error}"))?;
+            contents
+        } else {
+            std::fs::read_to_string(path)
+                .map_err(|error| format!("cannot read target file '{}': {error}", path.display()))?
+        };
         for line in contents.lines() {
             let non_comment = line.split('#').next().unwrap_or("");
             names.extend(non_comment.split_whitespace().map(str::to_owned));

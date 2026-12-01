@@ -1,6 +1,10 @@
+mod agent;
 mod cli;
+mod identity;
+mod mcp;
 mod ports;
 mod scanner;
+mod service;
 mod targets;
 
 use std::process::ExitCode;
@@ -36,6 +40,23 @@ struct HostReport {
 #[tokio::main]
 async fn main() -> ExitCode {
     let args = Cli::parse_compat();
+    if args.mcp {
+        return mcp::serve().await;
+    }
+    if args.agent_mode
+        || args.format != "text"
+        || args.output.is_some()
+        || args.service_version
+        || args.reverse_dns
+    {
+        return match agent::run(args).await {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("nmor: {error}");
+                ExitCode::from(2)
+            }
+        };
+    }
 
     if !(1..=4096).contains(&args.concurrency) {
         eprintln!("nmor: --concurrency must be in the range 1-4096");
@@ -155,12 +176,22 @@ async fn main() -> ExitCode {
                     answered += 1;
                     println!("Host responded to TCP discovery probe.");
                 }
-                println!("PORT       STATE");
+                println!("{:<12} {:<14} {:<20} EVIDENCE", "PORT", "STATE", "SERVICE");
                 for result in &summary.results {
-                    if result.state == PortState::Open {
-                        let name = format!("{}/tcp", result.port);
-                        println!("{name:<10} open");
-                    }
+                    let state = match result.state {
+                        PortState::Open => "open",
+                        PortState::Closed => "closed",
+                        PortState::Filtered => "filtered?",
+                        PortState::Error => "error",
+                    };
+                    let id = identity::assess(result.port, state, false, None);
+                    println!(
+                        "{:<12} {:<14} {:<20} {}",
+                        format!("{}/tcp", result.port),
+                        state,
+                        id.display_name,
+                        id.evidence
+                    );
                     match result.state {
                         PortState::Open => open += 1,
                         PortState::Closed => closed += 1,
@@ -179,6 +210,9 @@ async fn main() -> ExitCode {
                     "Scanned {} ports in {:.2?}",
                     summary.results.len(),
                     summary.elapsed
+                );
+                println!(
+                    "Service names are port hints; use -sV for protocol observations. filtered? means no response before timeout."
                 );
             }
         }

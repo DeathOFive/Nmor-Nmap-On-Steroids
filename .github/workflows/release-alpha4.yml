@@ -1,0 +1,54 @@
+name: Publish Nmor Alpha 4
+
+on:
+  push:
+    branches: ["release/nmor-v0.3.0-alpha.4"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nmor-v0.3.0-alpha.4-release
+  cancel-in-progress: false
+
+jobs:
+  linux-release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Check Rust
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test Rust
+        run: cargo test --locked --all-targets
+      - name: Test research companion
+        run: PYTHONPATH=research python3 -m unittest discover -s research/tests -v
+      - name: Build and package
+        run: |
+          cargo build --locked --release
+          test "$(target/release/nmor --version)" = 'nmor 0.3.0-alpha.4'
+          mkdir -p dist stage/nmor_release
+          cp target/release/nmor README.md LICENSE Cargo.lock stage/nmor_release/
+          cp -r docs research stage/nmor_release/
+          find stage -type d -name __pycache__ -prune -exec rm -rf {} +
+          cp scripts/install-linux.sh scripts/uninstall-linux.sh stage/nmor_release/
+          chmod 755 stage/nmor_release/nmor stage/nmor_release/*.sh
+          tar -czf dist/nmor-v0.3.0-alpha.4-linux-x86_64.tar.gz -C stage nmor_release
+          git archive --format=zip --prefix=nmor-v0.3.0-alpha.4/ HEAD > dist/nmor-v0.3.0-alpha.4-source.zip
+          (cd dist && sha256sum *.tar.gz *.zip > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nmor-v0.3.0-alpha.4-release
+          path: dist/*
+          if-no-files-found: error
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.3.0-alpha.4 dist/* --target "$GITHUB_SHA" --prerelease --latest=false --title 'Nmor v0.3.0 Alpha 4 — Agent APIs and PERC Research Preview' --notes-file docs/RELEASE_ALPHA4.md

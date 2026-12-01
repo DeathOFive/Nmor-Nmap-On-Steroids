@@ -61,6 +61,58 @@ pub struct Cli {
     #[arg(long = "host-concurrency", default_value_t = 16, value_name = "N")]
     pub host_concurrency: usize,
 
+    /// Structured output: text, json, or newline-delimited jsonl
+    #[arg(long = "format", default_value = "text", value_parser = ["text", "json", "jsonl"])]
+    pub format: String,
+
+    /// Write results to this file rather than standard output
+    #[arg(short = 'o', long = "output", value_name = "FILE")]
+    pub output: Option<PathBuf>,
+
+    /// Agent-friendly output (alias for --format jsonl)
+    #[arg(long = "agent-mode")]
+    pub agent_mode: bool,
+
+    /// Enable lightweight TCP banner / plaintext HTTP service identification (-sV)
+    #[arg(long = "service-version")]
+    pub service_version: bool,
+
+    /// Timeout per service banner probe in milliseconds
+    #[arg(long = "service-timeout", default_value_t = 1800, value_name = "MS")]
+    pub service_timeout_ms: u64,
+
+    /// Maximum parallel service probes across the entire scan (1-512)
+    #[arg(long = "service-concurrency", default_value_t = 32, value_name = "N")]
+    pub service_concurrency: usize,
+
+    /// TCP ports to probe with HTTP GET (plaintext, plus HTTPS if also in --tls-ports)
+    #[arg(
+        long = "http-ports",
+        default_value = "80,81,3000,5000,5001,8000,8008,8080,8081,8888,9000,9090",
+        value_name = "PORTS"
+    )]
+    pub http_ports: String,
+
+    /// TCP ports for TLS handshake; HTTPS on 443/8443/9443, other ports TLS-only
+    #[arg(
+        long = "tls-ports",
+        default_value = "443,465,636,853,993,995,8443,8883,9443",
+        value_name = "PORTS"
+    )]
+    pub tls_ports: String,
+
+    /// Attempt reverse DNS (PTR) lookup on each target and include the result
+    #[arg(long = "reverse-dns")]
+    pub reverse_dns: bool,
+
+    /// Per-host timeout for reverse DNS (milliseconds)
+    #[arg(long = "dns-timeout", default_value_t = 700, value_name = "MS")]
+    pub dns_timeout_ms: u64,
+
+    /// Run an experimental local MCP server on stdio (JSON-RPC)
+    #[arg(long = "mcp")]
+    pub mcp: bool,
+
     /// Limit total expanded target addresses (1-65536, default 4096)
     #[arg(long = "max-hosts", default_value_t = 4096, value_name = "N")]
     pub max_hosts: usize,
@@ -82,6 +134,11 @@ where
     for arg in args {
         match arg.to_str() {
             Some("-sT") => normalized.push(OsString::from("--tcp-connect")),
+            Some("-sV") => normalized.push(OsString::from("--service-version")),
+            Some("-sTV") | Some("-sVT") => {
+                normalized.push(OsString::from("--tcp-connect"));
+                normalized.push(OsString::from("--service-version"));
+            }
             Some("-Pn") => normalized.push(OsString::from("--skip-discovery")),
             Some("-sn") => normalized.push(OsString::from("--discovery-only")),
             Some("-iL") => normalized.push(OsString::from("--input-file")),

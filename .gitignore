@@ -3,3 +3,8 @@
 **/*.rs.bk
 .env
 .vs/
+
+__pycache__/
+*.pyc
+/demo-output/
+/research-demo-output/

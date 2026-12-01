@@ -20,6 +20,7 @@ pub enum PortState {
 pub struct PortResult {
     pub port: u16,
     pub state: PortState,
+    pub latency_ms: u128,
 }
 
 pub struct ScanSummary {
@@ -85,11 +86,13 @@ pub async fn scan_one_limited(
         Err(_) => PortResult {
             port: address.port(),
             state: PortState::Error,
+            latency_ms: 0,
         },
     }
 }
 
 pub async fn scan_one(address: SocketAddr, timeout_per_port: Duration) -> PortResult {
+    let started = Instant::now();
     let state = match timeout(timeout_per_port, TcpStream::connect(address)).await {
         Ok(Ok(_)) => PortState::Open,
         Ok(Err(err)) if err.kind() == ErrorKind::ConnectionRefused => PortState::Closed,
@@ -100,6 +103,7 @@ pub async fn scan_one(address: SocketAddr, timeout_per_port: Duration) -> PortRe
     PortResult {
         port: address.port(),
         state,
+        latency_ms: started.elapsed().as_millis(),
     }
 }
 
