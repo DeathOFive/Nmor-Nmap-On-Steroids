@@ -1,0 +1,26 @@
+Linux x86_64
+Python 3.12.16
+test_boolean (__main__.Reports.test_boolean) ... ok
+test_duplicate (__main__.Reports.test_duplicate) ... ok
+test_exports (__main__.Reports.test_exports) ... ok
+test_forged_totals (__main__.Reports.test_forged_totals) ... ok
+test_jsonl (__main__.Reports.test_jsonl) ... ok
+test_mixed (__main__.Reports.test_mixed) ... ok
+test_nonzero (__main__.Reports.test_nonzero) ... ok
+test_output (__main__.Reports.test_output) ... ok
+test_size (__main__.Reports.test_size) ... ok
+test_symlink (__main__.Reports.test_symlink) ... ok
+test_truncated (__main__.Reports.test_truncated) ... ok
+test_unscanned (__main__.Reports.test_unscanned) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 1.362s
+
+OK
+Nmor PERC   /   0.3.0-alpha.4   /   offline
+SYNTHETIC   Six artifacts consistent
+Test         2705 accepted   295 abstained   3000 total
+Results      2f5968ea978cf4fe22e486b9f3eaf0cb30881a5aec01aaa08ff2aebcfc2ae22c
+Validation   2699 accepted   0 errors
+Bound        2.3558%   epsilon 0.05   delta 0.05   MET
+Conditional on a fixed rule and independent, identically distributed units.

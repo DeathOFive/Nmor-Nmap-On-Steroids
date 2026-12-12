@@ -1,0 +1,25 @@
+{
+  "certificate_sha256": "728aa0f3d8280caaa5e5d9cc5a2129af3e3fa22c542f4737c2d35a23c34a4062",
+  "metrics": {
+    "accepted": 2705,
+    "coverage": 0.9016666666666666,
+    "errors": 0,
+    "multiclass_brier_on_scored": 0.022170089844247648,
+    "n": 3000,
+    "port_hint_baseline": {
+      "accepted": 2850,
+      "coverage": 0.95,
+      "errors": 298,
+      "selective_error": 0.10456140350877192
+    },
+    "scored": 3000,
+    "selective_error": 0.0,
+    "unseen_features": 0
+  },
+  "model_sha256": "1243c7d68892930d084f0366f1df550145ab36b0e226d93560dbfe76a034460d",
+  "schema": "perc-0.1",
+  "synthetic_only": true,
+  "test_sha256": "60cc92a3564068c71d1f6bc2916053c383a7dcc077c2cefe05c943bcc75d5849",
+  "validation_certified": true,
+  "warning": "Simulated labels and observations from a deliberately simplified generator. Not real Nmor measurements, security validation, or a journal result."
+}

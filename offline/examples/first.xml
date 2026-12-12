@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///unused.xsl" type="text/xsl"?>
+<!-- Synthetic summary fixture for offline report tests -->
+<nmaprun scanner="nmap" version="7.95" xmloutputversion="1.05" args="private-fixture">
+<verbose level="0"/><debugging level="0"/>
+<runstats><finished time="1700000000" elapsed="2.50" exit="success"/><hosts up="3" down="1" total="4"/></runstats>
+</nmaprun>
