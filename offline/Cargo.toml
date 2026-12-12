@@ -1,0 +1,16 @@
+[package]
+name = "nmor-offline"
+version = "0.3.0-alpha.4"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "Nmor privacy-preserving report summaries and offline statistical verification"
+publish = false
+
+[dependencies]
+roxmltree = "0.21"
+serde = "1.0"
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+
+[profile.release]
+strip = true

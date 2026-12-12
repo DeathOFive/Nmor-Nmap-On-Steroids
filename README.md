@@ -1,3 +1,7 @@
+## Offline reports
+
+See [strict report validation](offline/README.md) for the standalone Python and Rust tools in this preview.
+
 # Nmor — Nmap On Roids
 
 **v0.3.0-alpha.4 · Linux-first experimental prerelease · GNU GPL-3.0-only**

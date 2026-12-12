@@ -1,0 +1,26 @@
+name: Publish v0.3.0-alpha.4-reports.1
+on:
+  push:
+    branches: ["release/nmor-reports-alpha4.1"]
+    paths: [".github/workflows/publish-v0.3.0-alpha.4-reports.1.yml"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'DeathOFive/Nmor-Nmap-On-Steroids'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify and publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/git/blobs/0b61bfff8ab2d7e0b242a5e748582040d4a1c2bd" --jq '.content' | base64 -d > Nmor-Reports.zip
+          echo '288bd2722e84b8d1246780d4d8d4368abe79c1b7534b3b23d32829aa57336eba  Nmor-Reports.zip' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          unzip -tq Nmor-Reports.zip
+
+          echo 'Standalone offline report validation for Linux x86-64 and Python 3.10+. Extract the ZIP and follow its README. Use nmor.py for strict checks on saved JSON, JSONL and XML reports and exports to text, CSV, JSON or HTML. All 12 report tests passed on Linux. The scanner is unchanged. WSL2 was not tested.' > notes.md
+          gh release create 'v0.3.0-alpha.4-reports.1' 'Nmor-Reports.zip' SHA256SUMS --target "$GITHUB_SHA" --title 'Nmor Alpha 4 | Offline Reports 1' --notes-file notes.md --prerelease --latest=false
