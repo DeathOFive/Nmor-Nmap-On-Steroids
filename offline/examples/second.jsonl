@@ -1,0 +1,6 @@
+{"schema_version":"1.0","nmor_version":"0.3.0-alpha.4","result":{"event":"host","target":"private-fixture","ip":"192.0.2.1","discovery":"responded","scanned":false,"ports":[],"elapsed_ms":15}}
+{"schema_version":"1.0","nmor_version":"0.3.0-alpha.4","result":{"event":"host","target":"test-b","ip":"192.0.2.2","discovery":"responded","scanned":false,"ports":[],"elapsed_ms":18}}
+{"schema_version":"1.0","nmor_version":"0.3.0-alpha.4","result":{"event":"host","target":"test-c","ip":"192.0.2.3","discovery":"no_tcp_response","scanned":false,"ports":[],"elapsed_ms":1000}}
+{"schema_version":"1.0","nmor_version":"0.3.0-alpha.4","result":{"event":"host","target":"test-d","ip":"192.0.2.4","discovery":"no_tcp_response","scanned":false,"ports":[],"elapsed_ms":1000}}
+{"schema_version":"1.0","nmor_version":"0.3.0-alpha.4","result":{"event":"host","target":"test-e","ip":"192.0.2.5","discovery":"responded","scanned":false,"ports":[],"elapsed_ms":14}}
+{"schema_version":"1.0","nmor_version":"0.3.0-alpha.4","result":{"event":"summary","targets":5,"responded":3,"no_tcp_response":2,"scanned":0,"open":0,"closed":0,"filtered":0,"errors":0,"services_observed":0,"tls_errors":0,"elapsed_ms":1050}}
